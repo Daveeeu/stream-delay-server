@@ -20,6 +20,45 @@
     </div>
 </header>
 <main class="container grid">
+    <section class="card wide">
+        <h2>Használati útmutató</h2>
+        <div class="info-grid">
+            <article class="info-block">
+                <h3>Játékos OBS beállítás</h3>
+                <p>A játékosnak csak egyszer kell streamelnie a webcam feedet.</p>
+                <ul class="info-list">
+                    <li>Service: <code>Custom</code></li>
+                    <li>Server: <code>{{.PublicRTMPBase}}</code></li>
+                    <li>Stream Key: a saját játékos sorában látható kulcs</li>
+                    <li>Authentication: <code>Off</code></li>
+                </ul>
+            </article>
+
+            <article class="info-block">
+                <h3>Ajánlott OBS encoder</h3>
+                <p>Ha a live képen fekete videó látszik, az szinte mindig rossz codec vagy keyframe beállítás.</p>
+                <ul class="info-list">
+                    <li>Video encoder: <code>H.264</code></li>
+                    <li>Ne használj <code>HEVC/H.265</code> vagy <code>AV1</code> encodert</li>
+                    <li>Rate control: <code>CBR</code></li>
+                    <li>Keyframe interval: <code>2</code></li>
+                    <li>FPS: <code>30</code></li>
+                    <li>Color format: <code>NV12</code>, ha állítható</li>
+                </ul>
+            </article>
+
+            <article class="info-block">
+                <h3>Producer használat</h3>
+                <p>A producer OBS Media Source-ból a realtime vagy delayed linket húzza be.</p>
+                <ul class="info-list">
+                    <li>Realtime: <code>{{.PublicHTTPBase}}/live/{stream_key}.m3u8</code></li>
+                    <li>Delayed: <code>{{.PublicHTTPBase}}/delay/{stream_key}.m3u8</code></li>
+                    <li>Ha a GOTV delay {{.Match.GOTVDelaySeconds}} mp, akkor a broadcasthoz a delayed linket használd</li>
+                </ul>
+            </article>
+        </div>
+    </section>
+
     <section class="card">
         <h2>Meccs beállítások</h2>
         <form method="post" action="/admin/matches/{{.Match.ID}}" class="stack">

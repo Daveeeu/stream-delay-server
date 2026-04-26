@@ -162,6 +162,33 @@ th, td {
     gap: 1rem;
 }
 
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+}
+
+.info-block {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    background: #fff;
+}
+
+.info-block h3 {
+    margin-top: 0;
+}
+
+.info-list {
+    margin: 0.75rem 0 0;
+    padding-left: 1.2rem;
+    color: var(--muted);
+}
+
+.info-list li {
+    margin-bottom: 0.45rem;
+}
+
 .player-card {
     border: 1px solid var(--border);
     border-radius: 0.9rem;
