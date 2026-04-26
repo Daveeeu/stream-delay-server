@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-status-api="{{.StatusAPIPath}}">
+<header class="topbar">
+    <div>
+        <h1>{{.Match.Name}}</h1>
+        <p>Belépve: {{.AdminEmail}}</p>
+    </div>
+    <div class="topbar-actions">
+        <a class="button secondary" href="/admin/matches">Meccsek</a>
+        <form method="post" action="/admin/logout">
+            <button type="submit" class="button danger">Kilépés</button>
+        </form>
+    </div>
+</header>
+<main class="container grid">
+    <section class="card">
+        <h2>Meccs beállítások</h2>
+        <form method="post" action="/admin/matches/{{.Match.ID}}" class="stack">
+            <label>Meccs neve
+                <input type="text" name="name" value="{{.Match.Name}}" required>
+            </label>
+            <label>Slug
+                <input type="text" value="{{.Match.Slug}}" readonly>
+            </label>
+            <label>GOTV delay másodperc
+                <input type="number" name="gotv_delay_seconds" min="0" value="{{.Match.GOTVDelaySeconds}}" required>
+            </label>
+            <button type="submit">Meccs mentése</button>
+        </form>
+        <form method="post" action="/admin/matches/{{.Match.ID}}/delete" onsubmit="return confirm('Biztosan törlöd a meccset és minden játékost?');">
+            <button type="submit" class="button danger">Meccs törlése</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Új játékos</h2>
+        <form method="post" action="/admin/matches/{{.Match.ID}}/players" class="stack">
+            <label>Játékos neve
+                <input type="text" name="display_name" required>
+            </label>
+            <label>Csapatnév
+                <input type="text" name="team_name">
+            </label>
+            <label>Sorrend
+                <input type="number" name="sort_order" value="0">
+            </label>
+            <label class="checkbox">
+                <input type="checkbox" name="is_active" checked>
+                Aktív
+            </label>
+            <button type="submit">Játékos hozzáadása</button>
+        </form>
+    </section>
+
+    <section class="card wide">
+        <h2>Játékosok</h2>
+        <p>OBS ingest: <code>{{.PublicRTMPBase}}</code></p>
+        <div class="player-list">
+            {{range .Match.Players}}
+            <article class="player-card" data-stream-key="{{.StreamKey}}">
+                <div class="player-header">
+                    <div>
+                        <h3>{{.DisplayName}}</h3>
+                        <p>{{if .TeamName}}{{.TeamName}}{{else}}Nincs csapat megadva{{end}}</p>
+                    </div>
+                    <span class="status-badge" id="status-{{.ID}}">CHECKING</span>
+                </div>
+                <form method="post" action="/admin/players/{{.ID}}" class="stack">
+                    <label>Név
+                        <input type="text" name="display_name" value="{{.DisplayName}}" required>
+                    </label>
+                    <label>Csapat
+                        <input type="text" name="team_name" value="{{.TeamName}}">
+                    </label>
+                    <label>Sorrend
+                        <input type="number" name="sort_order" value="{{.SortOrder}}">
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" name="is_active" {{if .IsActive}}checked{{end}}>
+                        Aktív
+                    </label>
+                    <button type="submit">Játékos mentése</button>
+                </form>
+
+                <div class="copy-grid">
+                    <div>
+                        <label>OBS Server</label>
+                        <div class="copy-row"><code>{{$.PublicRTMPBase}}</code><button type="button" class="button secondary copy-btn" data-copy="{{$.PublicRTMPBase}}">Copy</button></div>
+                    </div>
+                    <div>
+                        <label>OBS Stream Key</label>
+                        <div class="copy-row"><code>{{.StreamKey}}</code><button type="button" class="button secondary copy-btn" data-copy="{{.StreamKey}}">Copy</button></div>
+                    </div>
+                    <div>
+                        <label>Realtime preview</label>
+                        <div class="copy-row"><code>{{$.PublicHTTPBase}}/live/{{.StreamKey}}.m3u8</code><button type="button" class="button secondary copy-btn" data-copy="{{$.PublicHTTPBase}}/live/{{.StreamKey}}.m3u8">Copy</button></div>
+                    </div>
+                    <div>
+                        <label>Delayed broadcast</label>
+                        <div class="copy-row"><code>{{$.PublicHTTPBase}}/delay/{{.StreamKey}}.m3u8</code><button type="button" class="button secondary copy-btn" data-copy="{{$.PublicHTTPBase}}/delay/{{.StreamKey}}.m3u8">Copy</button></div>
+                    </div>
+                </div>
+
+                <div class="player-actions">
+                    <form method="post" action="/admin/players/{{.ID}}/regenerate-key" onsubmit="return confirm('Új stream key generálódik. Folytatod?');">
+                        <button type="submit" class="button secondary">Stream key újragenerálás</button>
+                    </form>
+                    <form method="post" action="/admin/players/{{.ID}}/delete" onsubmit="return confirm('Biztosan törlöd a játékost?');">
+                        <button type="submit" class="button danger">Játékos törlése</button>
+                    </form>
+                </div>
+            </article>
+            {{else}}
+            <p>Még nincs játékos a meccshez.</p>
+            {{end}}
+        </div>
+    </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

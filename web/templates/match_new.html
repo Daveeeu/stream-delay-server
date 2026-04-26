@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>Új meccs</h1>
+        <p>Belépve: {{.AdminEmail}}</p>
+    </div>
+    <div class="topbar-actions">
+        <a class="button secondary" href="/admin/matches">Vissza</a>
+    </div>
+</header>
+<main class="container">
+    <section class="card narrow">
+        <form method="post" action="/admin/matches" class="stack">
+            <label>Meccs neve
+                <input type="text" name="name" required>
+            </label>
+            <label>GOTV delay másodperc
+                <input type="number" name="gotv_delay_seconds" min="0" value="{{.DefaultDelay}}" required>
+            </label>
+            <label>Játékosok száma
+                <input type="number" name="player_count" min="0" value="5">
+            </label>
+            <button type="submit">Mentés</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

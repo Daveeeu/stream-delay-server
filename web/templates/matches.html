@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>Meccsek</h1>
+        <p>Belépve: {{.AdminEmail}}</p>
+    </div>
+    <div class="topbar-actions">
+        <a class="button secondary" href="/admin/matches/new">Új meccs</a>
+        <form method="post" action="/admin/logout">
+            <button type="submit" class="button danger">Kilépés</button>
+        </form>
+    </div>
+</header>
+<main class="container">
+    <section class="card">
+        <h2>Meccslista</h2>
+        <p>Alapértelmezett GOTV / webcam delay: {{.DefaultDelay}} mp.</p>
+        <table>
+            <thead>
+            <tr>
+                <th>Név</th>
+                <th>Slug</th>
+                <th>Delay</th>
+                <th>Művelet</th>
+            </tr>
+            </thead>
+            <tbody>
+            {{range .Matches}}
+            <tr>
+                <td>{{.Name}}</td>
+                <td>{{.Slug}}</td>
+                <td>{{.GOTVDelaySeconds}} mp</td>
+                <td><a class="button" href="/admin/matches/{{.ID}}">Megnyitás</a></td>
+            </tr>
+            {{else}}
+            <tr>
+                <td colspan="4">Még nincs létrehozott meccs.</td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

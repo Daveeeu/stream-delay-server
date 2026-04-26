@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="login-body">
+<main class="login-card">
+    <h1>CS2 Webcam Delay Admin</h1>
+    <p>Session alapú admin belépés a meccsek és játékos streamjeinek kezeléséhez.</p>
+    {{if .Error}}<div class="alert">{{.Error}}</div>{{end}}
+    <form method="post" action="/admin/login" class="stack">
+        <label>E-mail
+            <input type="email" name="email" required>
+        </label>
+        <label>Jelszó
+            <input type="password" name="password" required>
+        </label>
+        <button type="submit">Belépés</button>
+    </form>
+</main>
+</body>
+</html>
