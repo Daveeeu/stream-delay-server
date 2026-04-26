@@ -52,4 +52,10 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${WEB_BIND_PORT:-18081}:80"
+    networks:
+      - default
+      - traefik-public
 
+networks:
+  traefik-public:
+    external: true

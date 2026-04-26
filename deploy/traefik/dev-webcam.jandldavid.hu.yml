@@ -11,5 +11,4 @@ http:
     dev-webcam:
       loadBalancer:
         servers:
-          - url: http://host.docker.internal:18081
-
+          - url: http://cs2-webcam-delay-nginx:80
