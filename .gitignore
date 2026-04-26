@@ -1,0 +1,6 @@
+.env
+.env.production
+.tmp-pdfenv/
+data/app.db
+data/hls/live/*
+!data/hls/.gitkeep

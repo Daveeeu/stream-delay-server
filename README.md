@@ -262,6 +262,17 @@ Tárhely számítás:
 - TLS lezárás történhet Nginx-ben vagy külső reverse proxyban
 - OBS Media Source használatnál a producer a domaines `/live/...` és `/delay/...` linkeket használja
 
+## Debian 12 + Traefik deploy
+
+Ha a szerver közös Docker host Traefikkel, használd a [DEPLOY.md](/Users/jandl.david/Developer/stream-delay-server/DEPLOY.md:1) és a [docker-compose.prod.yml](/Users/jandl.david/Developer/stream-delay-server/docker-compose.prod.yml:1) fájlokat.
+
+Ebben a modellben:
+
+- Traefik szolgálja ki a `https://dev-webcam.jandldavid.hu` domaint
+- az app saját Nginx service-e csak `127.0.0.1:18081` portra bindel
+- az RTMP ingest publikus marad a `1935` porton
+- a tartós adatok a `/srv/data/cs2-webcam-delay` könyvtárba kerülnek
+
 ## Megjegyzések
 
 - A delayed endpoint OBS kompatibilis HLS playlistet ad vissza.

@@ -34,7 +34,7 @@ services:
       - ./data:/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:1985/api/v1/versions"]
+      test: ["CMD-SHELL", "test -f /usr/local/srs/objs/srs.pid && kill -0 $$(cat /usr/local/srs/objs/srs.pid)"]
       interval: 15s
       timeout: 5s
       retries: 5

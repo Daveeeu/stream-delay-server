@@ -1,0 +1,15 @@
+http:
+  routers:
+    dev-webcam:
+      rule: Host(`dev-webcam.jandldavid.hu`)
+      entryPoints:
+        - websecure
+      service: dev-webcam
+      tls:
+        certResolver: letsencrypt
+  services:
+    dev-webcam:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:18081
+
