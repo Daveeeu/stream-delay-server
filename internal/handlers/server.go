@@ -82,6 +82,8 @@ func (s *Server) Routes() http.Handler {
 		_, _ = w.Write([]byte("ok"))
 	})
 
+	r.Get("/live/{streamKey}.m3u8", s.handleLivePlaylist)
+	r.Get("/live/{streamKey}/{segmentFile}", s.handleLiveSegment)
 	r.Get("/delay/{streamKey}.m3u8", s.handleDelayPlaylist)
 	r.Get("/delay/{streamKey}/{segmentFile}", s.handleDelaySegment)
 	r.Post("/hooks/srs/on_publish", s.handlePublishHook)
@@ -452,6 +454,59 @@ func (s *Server) handleDelayPlaylist(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(playlist))
 }
 
+func (s *Server) handleLivePlaylist(w http.ResponseWriter, r *http.Request) {
+	streamKey := chi.URLParam(r, "streamKey")
+	player, _, err := s.store.GetPlayerByStreamKey(streamKey)
+	if err != nil {
+		s.writeStreamMessage(w, http.StatusNotFound, "A realtime stream nem található. Ellenőrizd a stream key értékét.")
+		return
+	}
+	if !player.IsActive {
+		s.writeStreamMessage(w, http.StatusForbidden, "Ez a realtime stream jelenleg inaktív az admin felületen.")
+		return
+	}
+
+	playlistPath := s.delay.PlaylistPath(streamKey)
+	content, err := os.ReadFile(playlistPath)
+	if err != nil {
+		s.writeStreamMessage(w, http.StatusServiceUnavailable, "A realtime stream jelenleg nem elérhető. Ellenőrizd, hogy a játékos streamel-e és van-e kép a forrásban.")
+		return
+	}
+
+	rewritten := rewritePlaylistSegments(string(content), streamKey, "/live")
+	w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write([]byte(rewritten))
+}
+
+func (s *Server) handleLiveSegment(w http.ResponseWriter, r *http.Request) {
+	streamKey := chi.URLParam(r, "streamKey")
+	segmentFile := filepath.Base(chi.URLParam(r, "segmentFile"))
+	if !strings.HasPrefix(segmentFile, streamKey) {
+		s.writeStreamMessage(w, http.StatusNotFound, "A kért realtime szegmens nem található.")
+		return
+	}
+
+	player, _, err := s.store.GetPlayerByStreamKey(streamKey)
+	if err != nil {
+		s.writeStreamMessage(w, http.StatusNotFound, "A realtime stream nem található.")
+		return
+	}
+	if !player.IsActive {
+		s.writeStreamMessage(w, http.StatusForbidden, "Ez a realtime stream jelenleg inaktív az admin felületen.")
+		return
+	}
+
+	segmentPath := s.delay.SegmentPath(segmentFile)
+	if _, err := os.Stat(segmentPath); err != nil {
+		s.writeStreamMessage(w, http.StatusNotFound, "A realtime szegmens még nem készült el vagy már nem érhető el.")
+		return
+	}
+
+	w.Header().Set("Cache-Control", "public, max-age=30")
+	http.ServeFile(w, r, segmentPath)
+}
+
 func (s *Server) handleDelaySegment(w http.ResponseWriter, r *http.Request) {
 	streamKey := chi.URLParam(r, "streamKey")
 	segmentFile := filepath.Base(chi.URLParam(r, "segmentFile"))
@@ -545,4 +600,16 @@ func (s *Server) writeStreamMessage(w http.ResponseWriter, status int, message s
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_, _ = w.Write([]byte(message + "\n"))
+}
+
+func rewritePlaylistSegments(content, streamKey, prefix string) string {
+	lines := strings.Split(content, "\n")
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		lines[i] = fmt.Sprintf("%s/%s/%s", prefix, streamKey, filepath.Base(trimmed))
+	}
+	return strings.Join(lines, "\n")
 }
