@@ -2,11 +2,19 @@ package delay
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+)
+
+var (
+	ErrNoSegments         = errors.New("playlist has no segments")
+	ErrNotEnoughBuffered  = errors.New("not enough buffered segments for requested delay")
+	ErrDelayedWindowEmpty = errors.New("delayed window is empty")
+	ErrPlaylistNotReady   = errors.New("delayed playlist is not ready yet")
 )
 
 type Segment struct {
@@ -87,7 +95,7 @@ func (s *Service) loadPlaylist(streamKey string) (*Playlist, error) {
 		return nil, err
 	}
 	if len(playlist.Segments) == 0 {
-		return nil, fmt.Errorf("playlist has no segments")
+		return nil, ErrNoSegments
 	}
 	return playlist, nil
 }
@@ -99,12 +107,12 @@ func shiftPlaylist(playlist *Playlist, streamKey string, delaySeconds int) (stri
 	}
 
 	if totalDuration < float64(delaySeconds) {
-		return "", fmt.Errorf("not enough buffered segments for requested delay")
+		return "", ErrNotEnoughBuffered
 	}
 
 	cutoff := totalDuration - float64(delaySeconds)
 	if cutoff <= 0 {
-		return "", fmt.Errorf("delayed window is empty")
+		return "", ErrDelayedWindowEmpty
 	}
 
 	var (
@@ -124,7 +132,7 @@ func shiftPlaylist(playlist *Playlist, streamKey string, delaySeconds int) (stri
 	}
 
 	if len(selected) == 0 {
-		return "", fmt.Errorf("delayed playlist is not ready yet")
+		return "", ErrPlaylistNotReady
 	}
 
 	sequenceShift = len(playlist.Segments) - len(selected)

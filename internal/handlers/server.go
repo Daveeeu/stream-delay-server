@@ -423,17 +423,27 @@ func (s *Server) handleDelayPlaylist(w http.ResponseWriter, r *http.Request) {
 	streamKey := chi.URLParam(r, "streamKey")
 	player, match, err := s.store.GetPlayerByStreamKey(streamKey)
 	if err != nil {
-		http.NotFound(w, r)
+		s.writeStreamMessage(w, http.StatusNotFound, "A delayed stream nem található. Ellenőrizd a stream key értékét.")
 		return
 	}
 	if !player.IsActive {
-		http.Error(w, "stream inactive", http.StatusForbidden)
+		s.writeStreamMessage(w, http.StatusForbidden, "Ez a stream jelenleg inaktív az admin felületen.")
 		return
 	}
 
 	playlist, err := s.delay.BuildDelayedPlaylist(streamKey, match.GOTVDelaySeconds)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		status := http.StatusServiceUnavailable
+		message := "A delayed stream jelenleg nem elérhető."
+		switch {
+		case errors.Is(err, delay.ErrNoSegments):
+			message = "Még nincs HLS szegmens ehhez a streamhez. Lehet, hogy a játékos még nem streamel."
+		case errors.Is(err, delay.ErrNotEnoughBuffered), errors.Is(err, delay.ErrDelayedWindowEmpty), errors.Is(err, delay.ErrPlaylistNotReady):
+			message = fmt.Sprintf("A delayed stream még nem áll készen. Legalább %d másodpercnyi stabil bejövő stream szükséges.", match.GOTVDelaySeconds)
+		default:
+			message = "A delayed stream hibára futott. Ellenőrizd, hogy a játékos aktívan streamel-e H.264 + keyframe 2 beállítással."
+		}
+		s.writeStreamMessage(w, status, message)
 		return
 	}
 
@@ -446,18 +456,18 @@ func (s *Server) handleDelaySegment(w http.ResponseWriter, r *http.Request) {
 	streamKey := chi.URLParam(r, "streamKey")
 	segmentFile := filepath.Base(chi.URLParam(r, "segmentFile"))
 	if !strings.HasPrefix(segmentFile, streamKey) {
-		http.NotFound(w, r)
+		s.writeStreamMessage(w, http.StatusNotFound, "A kért delayed szegmens nem található.")
 		return
 	}
 
 	if _, _, err := s.store.GetPlayerByStreamKey(streamKey); err != nil {
-		http.NotFound(w, r)
+		s.writeStreamMessage(w, http.StatusNotFound, "A delayed stream nem található.")
 		return
 	}
 
 	segmentPath := s.delay.SegmentPath(segmentFile)
 	if _, err := os.Stat(segmentPath); err != nil {
-		http.NotFound(w, r)
+		s.writeStreamMessage(w, http.StatusNotFound, "A delayed szegmens már nem érhető el vagy még nem készült el.")
 		return
 	}
 
@@ -528,4 +538,11 @@ func parseInt(value string, fallback int) int {
 		return fallback
 	}
 	return parsed
+}
+
+func (s *Server) writeStreamMessage(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(message + "\n"))
 }
